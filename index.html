@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinLearn — Gamified Stock Market Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2235;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --green: #10b981;
+            --red: #ef4444;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border: rgba(255,255,255,0.08);
+            --gold: #f59e0b;
+        }
+        [data-theme="light"] {
+            --bg-primary: #f0f4ff;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: rgba(0,0,0,0.08);
+            --accent-glow: rgba(99, 102, 241, 0.15);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4 { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Navbar */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+            transition: all 0.3s;
+        }
+        [data-theme="light"] .navbar { background: rgba(240, 244, 255, 0.9); }
+        .nav-logo { font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem; font-weight: 700; }
+        .logo-fin { color: var(--accent); }
+        .logo-learn { color: var(--text-primary); }
+        .nav-links { display: flex; gap: 0.25rem; align-items: center; }
+        .nav-link {
+            padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer;
+            font-size: 0.875rem; font-weight: 500; color: var(--text-secondary);
+            transition: all 0.2s; border: none; background: none;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--text-primary);
+            background: rgba(99, 102, 241, 0.15);
+        }
+        .nav-link.active { color: var(--accent); }
+        .nav-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .theme-btn {
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 1px solid var(--border); background: var(--bg-card);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; transition: all 0.2s;
+        }
+        .theme-btn:hover { background: var(--accent); }
+        .cta-btn {
+            padding: 0.5rem 1.25rem; border-radius: 8px;
+            background: var(--accent); color: white;
+            border: none; cursor: pointer; font-weight: 600;
+            font-size: 0.875rem; transition: all 0.2s;
+        }
+        .cta-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Pages */
+        .page { display: none; min-height: 100vh; padding-top: 64px; }
+        .page.active { display: block; }
+
+        /* Hero Section */
+        .hero {
+            min-height: calc(100vh - 64px);
+            display: flex; align-items: center;
+            position: relative; overflow: hidden;
+            padding: 4rem 2rem;
+        }
+        .hero-bg {
+            position: absolute; inset: 0;
+            background: radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 20%, rgba(16, 185, 129, 0.1) 0%, transparent 50%);
+        }
+        .hero-content { max-width: 1200px; margin: 0 auto; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; position: relative; z-index: 1; }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3);
+            padding: 0.4rem 1rem; border-radius: 100px; font-size: 0.8rem;
+            color: #a5b4fc; margin-bottom: 1.5rem;
+        }
+        .hero-title { font-size: 3.5rem; font-weight: 700; line-height: 1.15; margin-bottom: 1.25rem; }
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1, #10b981);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero-desc { font-size: 1.1rem; color: var(--text-secondary); line-height: 1.7; margin-bottom: 2rem; }
+        .hero-buttons { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .btn-primary {
+            padding: 0.875rem 2rem; border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white; border: none; cursor: pointer;
+            font-weight: 600; font-size: 1rem;
+            box-shadow: 0 0 30px var(--accent-glow);
+            transition: all 0.3s;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 40px var(--accent-glow); }
+        .btn-secondary {
+            padding: 0.875rem 2rem; border-radius: 12px;
+            background: transparent; color: var(--text-primary);
+            border: 1px solid var(--border); cursor: pointer;
+            font-weight: 600; font-size: 1rem; transition: all 0.3s;
+        }
+        .btn-secondary:hover { background: var(--bg-card); }
+
+        /* Stats bar */
+        .hero-stats { display: flex; gap: 2rem; margin-top: 3rem; }
+        .stat-item { text-align: center; }
+        .stat-num { font-size: 1.75rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: var(--accent); }
+        .stat-label { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem; }
+
+        /* Hero card */
+        .hero-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px; padding: 1.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .stock-ticker { display: flex; flex-direction: column; gap: 0.75rem; }
+        .ticker-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.75rem 1rem; border-radius: 10px;
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+        .ticker-row:hover { border-color: var(--accent); }
+        .ticker-name { font-weight: 600; font-size: 0.9rem; }
+        .ticker-price { font-family: 'Space Grotesk', monospace; font-weight: 600; }
+        .change-up { color: var(--green); font-size: 0.8rem; }
+        .change-down { color: var(--red); font-size: 0.8rem; }
+        .market-tag {
+            font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 4px;
+            background: rgba(99, 102, 241, 0.2); color: var(--accent);
+        }
+
+        /* Section */
+        .section { max-width: 1200px; margin: 0 auto; padding: 4rem 2rem; }
+        .section-header { text-align: center; margin-bottom: 3rem; }
+        .section-label {
+            display: inline-block; font-size: 0.8rem; font-weight: 600;
+            color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
+        }
+        .section-title { font-size: 2.25rem; font-weight: 700; margin-bottom: 0.75rem; }
+        .section-desc { color: var(--text-secondary); font-size: 1rem; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.5rem;
+            transition: all 0.3s; cursor: pointer;
+        }
+        .card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 10px 30px rgba(99,102,241,0.15); }
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+
+        /* Game levels */
+        .level-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 2rem; text-align: center;
+            transition: all 0.3s; position: relative; overflow: hidden;
+        }
+        .level-card::before {
+            content: ''; position: absolute; inset: 0;
+            opacity: 0; transition: opacity 0.3s;
+            border-radius: 20px;
+        }
+        .level-beginner::before { background: linear-gradient(135deg, rgba(16,185,129,0.1), transparent); }
+        .level-moderate::before { background: linear-gradient(135deg, rgba(99,102,241,0.1), transparent); }
+        .level-advanced::before { background: linear-gradient(135deg, rgba(245,158,11,0.1), transparent); }
+        .level-card:hover::before { opacity: 1; }
+        .level-icon { font-size: 3rem; margin-bottom: 1rem; }
+        .level-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .level-desc { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.6; }
+        .level-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600; }
+        .badge-free { background: rgba(16,185,129,0.2); color: #10b981; }
+        .badge-premium { background: rgba(245,158,11,0.2); color: #f59e0b; }
+        .play-btn {
+            width: 100%; padding: 0.75rem; border-radius: 12px;
+            font-weight: 600; font-size: 0.95rem; cursor: pointer;
+            border: none; margin-top: 1.25rem; transition: all 0.2s;
+        }
+        .play-btn-green { background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+        .play-btn-green:hover { background: #10b981; color: white; }
+        .play-btn-purple { background: rgba(99,102,241,0.2); color: var(--accent); border: 1px solid rgba(99,102,241,0.3); }
+        .play-btn-purple:hover { background: var(--accent); color: white; }
+        .play-btn-gold { background: rgba(245,158,11,0.2); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+        .play-btn-gold:hover { background: #f59e0b; color: white; }
+
+        /* Market ticker bar */
+        .ticker-bar {
+            background: var(--bg-secondary); border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border); padding: 0.75rem 0;
+            overflow: hidden; white-space: nowrap;
+        }
+        .ticker-content {
+            display: inline-flex; gap: 3rem; animation: ticker 30s linear infinite;
+        }
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .ticker-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+        .ticker-sym { font-weight: 700; color: var(--text-primary); }
+        .ticker-val { font-family: monospace; }
+
+        /* Game question card */
+        .game-container { max-width: 700px; margin: 0 auto; }
+        .game-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 24px; padding: 2.5rem;
+        }
+        .game-progress { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+        .progress-bar-container { flex: 1; height: 6px; background: var(--bg-secondary); border-radius: 100px; margin: 0 1rem; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #6366f1, #10b981); border-radius: 100px; transition: width 0.5s; }
+        .xp-badge { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; background: rgba(245,158,11,0.15); border-radius: 100px; color: #f59e0b; font-size: 0.8rem; font-weight: 600; }
+        .question-concept { font-size: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+        .question-text { font-size: 1.2rem; font-weight: 600; line-height: 1.5; margin-bottom: 2rem; }
+        .options-grid { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .option-btn {
+            padding: 1rem 1.5rem; border-radius: 12px; text-align: left;
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            cursor: pointer; font-size: 0.95rem; font-weight: 500;
+            transition: all 0.2s; color: var(--text-primary);
+        }
+        .option-btn:hover { border-color: var(--accent); background: rgba(99,102,241,0.1); }
+        .option-btn.correct { background: rgba(16,185,129,0.2); border-color: #10b981; color: #10b981; }
+        .option-btn.wrong { background: rgba(239,68,68,0.15); border-color: #ef4444; color: #ef4444; }
+        .hint-section { margin-top: 1rem; padding: 1rem 1.25rem; border-radius: 12px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2); display: none; }
+        .hint-section.visible { display: block; }
+        .hint-label { font-size: 0.75rem; font-weight: 600; color: var(--accent); margin-bottom: 0.35rem; }
+
+        /* Stories */
+        .story-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; overflow: hidden; transition: all 0.3s; cursor: pointer;
+        }
+        .story-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .story-header { padding: 1.5rem 1.5rem 0; }
+        .story-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+        .story-tag { padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.7rem; font-weight: 600; background: rgba(99,102,241,0.15); color: var(--accent); }
+        .story-tag.india { background: rgba(16,185,129,0.15); color: #10b981; }
+        .story-tag.global { background: rgba(99,102,241,0.15); color: var(--accent); }
+        .story-title { font-size: 1.05rem; font-weight: 700; line-height: 1.4; margin-bottom: 0.5rem; }
+        .story-summary { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; padding: 0 1.5rem 1rem; }
+        .story-footer { padding: 0.75rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-secondary); }
+
+        /* Community */
+        .community-post {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem;
+        }
+        .post-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+        .avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #10b981);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem; color: white; flex-shrink: 0;
+        }
+        .post-username { font-weight: 600; font-size: 0.95rem; }
+        .post-time { font-size: 0.8rem; color: var(--text-secondary); }
+        .post-content { line-height: 1.6; margin-bottom: 1rem; }
+        .post-actions { display: flex; gap: 1rem; }
+        .post-action-btn {
+            display: flex; align-items: center; gap: 0.4rem;
+            font-size: 0.85rem; color: var(--text-secondary);
+            background: none; border: none; cursor: pointer; padding: 0.4rem 0.75rem;
+            border-radius: 8px; transition: all 0.2s;
+        }
+        .post-action-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+        .post-replies { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        .reply { display: flex; gap: 0.75rem; padding: 0.75rem; border-radius: 10px; background: var(--bg-secondary); margin-bottom: 0.5rem; }
+        .reply-avatar {
+            width: 30px; height: 30px; border-radius: 50%;
+            background: var(--accent); display: flex; align-items: center; justify-content: center;
+            font-size: 0.65rem; font-weight: 700; color: white; flex-shrink: 0;
+        }
+        .reply.admin-reply .reply-avatar { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+        .admin-badge { background: rgba(245,158,11,0.2); color: #f59e0b; font-size: 0.65rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 4px; margin-left: 0.4rem; }
+        .reply-text { font-size: 0.875rem; line-height: 1.5; }
+
+        /* Blog */
+        .blog-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.75rem; transition: all 0.3s; cursor: pointer;
+        }
+        .blog-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+        .blog-featured { border: 1px solid rgba(245,158,11,0.3); background: linear-gradient(135deg, var(--bg-card), rgba(245,158,11,0.03)); }
+        .featured-label { display: inline-block; padding: 0.2rem 0.65rem; background: rgba(245,158,11,0.15); color: #f59e0b; border-radius: 6px; font-size: 0.7rem; font-weight: 700; margin-bottom: 0.75rem; }
+        .blog-title { font-size: 1.15rem; font-weight: 700; line-height: 1.4; margin-bottom: 0.75rem; }
+        .blog-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+        .blog-tag { padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.7rem; font-weight: 600; background: var(--bg-secondary); color: var(--text-secondary); }
+        .blog-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-secondary); align-items: center; }
+
+        /* About */
+        .about-hero { text-align: center; padding: 4rem 2rem; }
+        .about-title { font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem; }
+        .about-desc { color: var(--text-secondary); font-size: 1.1rem; max-width: 600px; margin: 0 auto; line-height: 1.7; }
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+        .team-card {
+            text-align: center; padding: 2rem;
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px;
+        }
+        .team-avatar {
+            width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 1rem;
+            background: linear-gradient(135deg, #6366f1, #10b981);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem;
+        }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 2rem; }
+        .feature-item {
+            padding: 1.5rem; background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; text-align: center;
+        }
+        .feature-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+        .feature-name { font-weight: 600; font-size: 0.95rem; }
+        .feature-desc { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.4rem; line-height: 1.5; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 200;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            padding: 1rem; display: none;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 24px; padding: 2.5rem; max-width: 480px; width: 100%;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute; top: 1.25rem; right: 1.25rem;
+            width: 32px; height: 32px; border-radius: 50%;
+            background: var(--bg-card); border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+        .modal-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .modal-desc { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem; line-height: 1.6; }
+        .google-btn {
+            width: 100%; padding: 0.875rem; border-radius: 12px;
+            background: white; color: #374151; border: 1px solid #e5e7eb;
+            cursor: pointer; font-weight: 600; font-size: 0.95rem;
+            display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+            transition: all 0.2s;
+        }
+        .google-btn:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .age-note { text-align: center; font-size: 0.8rem; color: var(--text-secondary); margin-top: 1rem; }
+
+        /* Payment modal */
+        .plan-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+        .plan-card {
+            border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;
+            cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .plan-card:hover { border-color: var(--accent); }
+        .plan-card.selected { border-color: var(--accent); background: rgba(99,102,241,0.1); }
+        .plan-card.popular { border-color: #f59e0b; position: relative; }
+        .popular-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #f59e0b; color: white; font-size: 0.65rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 100px; }
+        .plan-price { font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0; }
+        .plan-name { font-size: 0.85rem; color: var(--text-secondary); }
+        .pay-btn {
+            width: 100%; padding: 1rem; border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white; border: none; cursor: pointer;
+            font-weight: 700; font-size: 1rem; transition: all 0.2s;
+        }
+        .pay-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Leaderboard */
+        .leaderboard-row {
+            display: flex; align-items: center; gap: 1rem;
+            padding: 1rem 1.25rem; background: var(--bg-card);
+            border: 1px solid var(--border); border-radius: 12px; margin-bottom: 0.75rem;
+            transition: all 0.2s;
+        }
+        .leaderboard-row:hover { border-color: var(--accent); }
+        .rank-num { width: 30px; text-align: center; font-weight: 700; font-size: 1.1rem; font-family: 'Space Grotesk', sans-serif; }
+        .rank-1 { color: #f59e0b; }
+        .rank-2 { color: #9ca3af; }
+        .rank-3 { color: #cd7c2f; }
+        .lb-name { flex: 1; font-weight: 600; }
+        .lb-badge { font-size: 0.8rem; color: var(--text-secondary); }
+        .lb-xp { font-family: 'Space Grotesk', monospace; font-weight: 700; color: var(--accent); }
+
+        /* AI Chat */
+        .ai-chat {
+            position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 150;
+        }
+        .ai-btn {
+            width: 56px; height: 56px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none; cursor: pointer; font-size: 1.5rem;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: all 0.3s; display: flex; align-items: center; justify-content: center;
+        }
+        .ai-btn:hover { transform: scale(1.1); }
+        .ai-window {
+            position: absolute; bottom: 70px; right: 0;
+            width: 340px; background: var(--bg-secondary);
+            border: 1px solid var(--border); border-radius: 20px;
+            overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            display: none;
+        }
+        .ai-window.open { display: block; }
+        .ai-header {
+            padding: 1rem 1.25rem; background: linear-gradient(135deg, #6366f1, #4f46e5);
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .ai-title { font-weight: 700; color: white; font-size: 0.95rem; }
+        .ai-subtitle { color: rgba(255,255,255,0.7); font-size: 0.75rem; }
+        .ai-messages { height: 240px; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .ai-msg {
+            max-width: 85%; padding: 0.75rem 1rem; border-radius: 14px; font-size: 0.85rem; line-height: 1.5;
+        }
+        .ai-msg.bot { background: var(--bg-card); align-self: flex-start; }
+        .ai-msg.user { background: var(--accent); color: white; align-self: flex-end; }
+        .ai-input-area {
+            padding: 0.75rem; border-top: 1px solid var(--border);
+            display: flex; gap: 0.5rem;
+        }
+        .ai-input {
+            flex: 1; padding: 0.6rem 0.9rem; border-radius: 20px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: var(--text-primary); font-size: 0.85rem; outline: none;
+        }
+        .ai-send {
+            width: 36px; height: 36px; border-radius: 50%; border: none;
+            background: var(--accent); color: white; cursor: pointer; font-size: 1rem;
+        }
+
+        /* Misc */
+        .tab-bar { display: flex; gap: 0.5rem; margin-bottom: 2rem; background: var(--bg-card); padding: 0.375rem; border-radius: 12px; width: fit-content; }
+        .tab-btn {
+            padding: 0.5rem 1.25rem; border-radius: 8px; cursor: pointer;
+            font-size: 0.875rem; font-weight: 500; border: none;
+            color: var(--text-secondary); background: transparent; transition: all 0.2s;
+        }
+        .tab-btn.active { background: var(--accent); color: white; }
+        .input-field {
+            width: 100%; padding: 0.75rem 1rem; border-radius: 10px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: var(--text-primary); font-size: 0.95rem; outline: none;
+            transition: border-color 0.2s; font-family: 'Inter', sans-serif;
+        }
+        .input-field:focus { border-color: var(--accent); }
+        .contact-btn {
+            padding: 0.75rem 2rem; border-radius: 10px;
+            background: var(--accent); color: white; border: none;
+            cursor: pointer; font-weight: 600; transition: all 0.2s;
+        }
+        .contact-btn:hover { opacity: 0.9; }
+        .success-msg { padding: 0.75rem 1rem; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); border-radius: 10px; color: #10b981; font-size: 0.875rem; display: none; }
+
+        @media (max-width: 768px) {
+            .hero-content { grid-template-columns: 1fr; }
+            .hero-title { font-size: 2.5rem; }
+            .hero-card { display: none; }
+            .nav-links { display: none; }
+            .plan-cards { grid-template-columns: 1fr; }
+        }
+
+        /* Animations */
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px var(--accent-glow); } 50% { box-shadow: 0 0 40px var(--accent-glow); } }
+        .float-anim { animation: float 4s ease-in-out infinite; }
+        .pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+
+        /* Score animation */
+        @keyframes score-pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); color: #10b981; } 100% { transform: scale(1); } }
+        .score-pop { animation: score-pop 0.4s ease; }
+
+        /* Confetti particles */
+        .confetti { position: fixed; pointer-events: none; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+    <div class="nav-logo" onclick="navigate('home')">
+        <span class="logo-fin">Fin</span><span class="logo-learn">Learn</span>
+        <span style="font-size:0.7rem; color: var(--text-secondary); margin-left:0.5rem; font-weight:400;">β</span>
+    </div>
+    <div class="nav-links">
+        <button class="nav-link active" onclick="navigate('home')">Home</button>
+        <button class="nav-link" onclick="navigate('games')">🎮 Games</button>
+        <button class="nav-link" onclick="navigate('stories')">📖 Stories</button>
+        <button class="nav-link" onclick="navigate('community')">👥 Community</button>
+        <button class="nav-link" onclick="navigate('blogs')">📝 Blogs</button>
+        <button class="nav-link" onclick="navigate('about')">ℹ️ About</button>
+    </div>
+    <div class="nav-actions">
+        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+        <div id="userBadge" style="display:none; align-items:center; gap:0.75rem;">
+            <span id="userXP" style="font-size:0.8rem; color:var(--accent); font-weight:600;"></span>
+            <div id="userAvatar" class="avatar" style="width:34px;height:34px;font-size:0.75rem;cursor:pointer;" onclick="navigate('profile')"></div>
+        </div>
+        <button class="cta-btn" id="loginBtn" onclick="openLoginModal()">Sign In</button>
+    </div>
+</nav>
+
+<!-- Pages -->
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+    <!-- Market Ticker -->
+    <div class="ticker-bar" style="margin-top:64px;">
+        <div class="ticker-content" id="tickerContent">
+            <div class="ticker-item"><span class="ticker-sym">NIFTY50</span> <span class="ticker-val" style="color:var(--green)">▲ 21,964.60</span></div>
+            <div class="ticker-item"><span class="ticker-sym">SENSEX</span> <span class="ticker-val" style="color:var(--red)">▼ 72,218.00</span></div>
+            <div class="ticker-item"><span class="ticker-sym">RELIANCE</span> <span class="ticker-val" style="color:var(--green)">▲ 2,487.50</span></div>
+            <div class="ticker-item"><span class="ticker-sym">TCS</span> <span class="ticker-val" style="color:var(--green)">▲ 3,845.20</span></div>
+            <div class="ticker-item"><span class="ticker-sym">INFY</span> <span class="ticker-val" style="color:var(--red)">▼ 1,521.80</span></div>
+            <div class="ticker-item"><span class="ticker-sym">HDFC</span> <span class="ticker-val" style="color:var(--green)">▲ 1,692.15</span></div>
+            <div class="ticker-item"><span class="ticker-sym">SBIN</span> <span class="ticker-val" style="color:var(--green)">▲ 832.40</span></div>
+            <div class="ticker-item"><span class="ticker-sym">WIPRO</span> <span class="ticker-val" style="color:var(--red)">▼ 512.30</span></div>
+            <!-- duplicate for seamless loop -->
+            <div class="ticker-item"><span class="ticker-sym">NIFTY50</span> <span class="ticker-val" style="color:var(--green)">▲ 21,964.60</span></div>
+            <div class="ticker-item"><span class="ticker-sym">SENSEX</span> <span class="ticker-val" style="color:var(--red)">▼ 72,218.00</span></div>
+            <div class="ticker-item"><span class="ticker-sym">RELIANCE</span> <span class="ticker-val" style="color:var(--green)">▲ 2,487.50</span></div>
+            <div class="ticker-item"><span class="ticker-sym">TCS</span> <span class="ticker-val" style="color:var(--green)">▲ 3,845.20</span></div>
+            <div class="ticker-item"><span class="ticker-sym">INFY</span> <span class="ticker-val" style="color:var(--red)">▼ 1,521.80</span></div>
+            <div class="ticker-item"><span class="ticker-sym">HDFC</span> <span class="ticker-val" style="color:var(--green)">▲ 1,692.15</span></div>
+        </div>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <div>
+                <div class="hero-badge">
+                    <span>🚀</span>
+                    <span>India's #1 Gamified Market Learning Platform</span>
+                </div>
+                <h1 class="hero-title">
+                    Master the Stock Market<br>
+                    <span class="gradient-text">While Having Fun!</span>
+                </h1>
+                <p class="hero-desc">Learn investing through interactive games, real NSE data simulations, and AI-powered coaching. Designed for curious minds aged 10 and above.</p>
+                <div class="hero-buttons">
+                    <button class="btn-primary pulse-glow" onclick="navigate('games')">🎮 Start Playing Free</button>
+                    <button class="btn-secondary" onclick="navigate('stories')">📖 Read Stories</button>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <div class="stat-num">12K+</div>
+                        <div class="stat-label">Active Learners</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-num">50+</div>
+                        <div class="stat-label">Game Scenarios</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-num">4.9★</div>
+                        <div class="stat-label">User Rating</div>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-card float-anim">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                    <span style="font-weight:700; font-size:0.9rem;">📊 Live Market Feed</span>
+                    <span style="font-size:0.7rem; background:rgba(239,68,68,0.15); color:#ef4444; padding:0.2rem 0.5rem; border-radius:4px;">● LIVE (15min delay)</span>
+                </div>
+                <div class="stock-ticker">
+                    <div class="ticker-row">
+                        <div>
+                            <div class="ticker-name">RELIANCE</div>
+                            <div style="font-size:0.75rem;color:var(--text-secondary);">Reliance Industries</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="ticker-price">₹2,487.50</div>
+                            <div class="change-up">▲ 1.52%</div>
+                        </div>
+                    </div>
+                    <div class="ticker-row">
+                        <div>
+                            <div class="ticker-name">TCS</div>
+                            <div style="font-size:0.75rem;color:var(--text-secondary);">Tata Consultancy</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="ticker-price">₹3,845.20</div>
+                            <div class="change-up">▲ 0.66%</div>
+                        </div>
+                    </div>
+                    <div class="ticker-row">
+                        <div>
+                            <div class="ticker-name">INFY</div>
+                            <div style="font-size:0.75rem;color:var(--text-secondary);">Infosys Limited</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="ticker-price">₹1,521.80</div>
+                            <div class="change-down">▼ 1.19%</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:1.25rem; padding:1rem; background:rgba(99,102,241,0.1); border-radius:12px; border:1px solid rgba(99,102,241,0.2);">
+                    <div style="font-size:0.75rem; color:var(--accent); margin-bottom:0.35rem;">🤖 AI Insight</div>
+                    <div style="font-size:0.85rem; line-height:1.5;">IT sector is seeing outflows today due to global cues. This could be a learning opportunity! 📚</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section">
+        <div class="section-header">
+            <div class="section-label">Why FinLearn?</div>
+            <h2 class="section-title">Everything You Need to Learn Markets</h2>
+            <p class="section-desc">A complete ecosystem to go from zero to stock market hero at your own pace.</p>
+        </div>
+        <div class="cards-grid">
+            <div class="card" onclick="navigate('games')">
+                <div style="font-size:2.5rem;margin-bottom:1rem;">🎮</div>
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">Simulated Games</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">Play with mock portfolios, real NSE data scenarios, and climb from Beginner to Advanced!</p>
+            </div>
+            <div class="card" onclick="navigate('stories')">
+                <div style="font-size:2.5rem;margin-bottom:1rem;">📰</div>
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">Market Stories</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">Learn from real Indian & global market events, explained simply and engagingly.</p>
+            </div>
+            <div class="card" onclick="navigate('community')">
+                <div style="font-size:2.5rem;margin-bottom:1rem;">👥</div>
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">Community</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">Connect with fellow learners, share insights, and get direct answers from our admin.</p>
+            </div>
+            <div class="card" onclick="navigate('blogs')">
+                <div style="font-size:2.5rem;margin-bottom:1rem;">✍️</div>
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">Daily Blogs</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">Fresh market analysis and learning content posted daily by our expert admin.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2.5rem;margin-bottom:1rem;">🤖</div>
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">AI Coach</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">Ask anything about markets anytime. Our AI explains complex concepts simply.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2.5rem;margin-bottom:1rem;">🏆</div>
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:0.5rem;">Leaderboard & XP</h3>
+                <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.6;">Earn XP points, collect badges, and compete with learners across India!</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- GAMES PAGE -->
+<div class="page" id="page-games">
+    <div class="section">
+        <div style="margin-bottom:2rem;">
+            <h1 style="font-size:2rem;font-weight:700;margin-bottom:0.5rem;">🎮 Simulated Games</h1>
+            <p style="color:var(--text-secondary);">Learn by doing. Choose your level and start your market journey!</p>
+        </div>
+
+        <!-- Level Cards -->
+        <div class="cards-grid" id="levelCards">
+            <div class="level-card level-beginner">
+                <div class="level-icon">🌱</div>
+                <span class="level-badge badge-free">FREE</span>
+                <h3 class="level-title" style="margin-top:0.75rem;">Beginner</h3>
+                <p class="level-desc">Learn market basics: what is a stock, how to buy, bull vs bear markets, and simple concepts. Perfect for first-timers!</p>
+                <div style="font-size:0.8rem;color:var(--text-secondary);">• 15 Game Scenarios • Basic Concepts • XP Rewards</div>
+                <button class="play-btn play-btn-green" onclick="startGame('beginner')">▶ Start Playing</button>
+            </div>
+            <div class="level-card level-moderate">
+                <div class="level-icon">📈</div>
+                <span class="level-badge badge-free">FREE</span>
+                <h3 class="level-title" style="margin-top:0.75rem;">Moderate</h3>
+                <p class="level-desc">Dive deeper: P/E ratios, dividend yield, sector analysis, and fundamental concepts. For those with some basics!</p>
+                <div style="font-size:0.8rem;color:var(--text-secondary);">• 20 Game Scenarios • Analysis Skills • More XP</div>
+                <button class="play-btn play-btn-purple" onclick="startGame('moderate')">▶ Start Playing</button>
+            </div>
+            <div class="level-card level-advanced">
+                <div class="level-icon">🚀</div>
+                <span class="level-badge badge-premium">PREMIUM 👑</span>
+                <h3 class="level-title" style="margin-top:0.75rem;">Advanced</h3>
+                <p class="level-desc">Real-time NSE data simulation, options trading, portfolio management. Experience real market conditions!</p>
+                <div style="font-size:0.8rem;color:var(--text-secondary);">• Live NSE Data • Options Sim • AI Analytics</div>
+                <button class="play-btn play-btn-gold" onclick="openPaymentModal()">🔓 Unlock Premium</button>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div id="gameArea" style="display:none; margin-top:3rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+                <div>
+                    <span id="currentLevelBadge" style="font-size:0.8rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;"></span>
+                    <h2 style="font-size:1.5rem;font-weight:700;margin-top:0.25rem;">Market Quiz</h2>
+                </div>
+                <div style="display:flex;align-items:center;gap:1rem;">
+                    <span id="gameScore" style="font-family:'Space Grotesk',monospace;font-size:1.1rem;font-weight:700;color:var(--accent);">Score: 0</span>
+                    <button onclick="exitGame()" style="padding:0.4rem 1rem;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);cursor:pointer;color:var(--text-secondary);font-size:0.85rem;">✕ Exit</button>
+                </div>
+            </div>
+            <div class="game-container">
+                <div class="game-card">
+                    <div class="game-progress">
+                        <span id="questionNum" style="font-size:0.85rem;font-weight:600;color:var(--text-secondary);">Q 1/3</span>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="progressBar" style="width:33%"></div>
+                        </div>
+                        <div class="xp-badge">⚡ <span id="xpReward">50 XP</span></div>
+                    </div>
+                    <div class="question-concept" id="questionConcept">Basic Concepts</div>
+                    <div class="question-text" id="questionText">Loading question...</div>
+                    <div class="options-grid" id="optionsGrid"></div>
+                    <div class="hint-section" id="hintSection">
+                        <div class="hint-label">💡 Hint</div>
+                        <div id="hintText"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-top:1.5rem;">
+                        <button id="hintBtn" onclick="showHint()" style="padding:0.6rem 1.25rem;border-radius:10px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:var(--accent);cursor:pointer;font-size:0.85rem;font-weight:600;">💡 Show Hint</button>
+                        <button id="nextBtn" onclick="nextQuestion()" style="padding:0.6rem 1.5rem;border-radius:10px;background:var(--accent);color:white;border:none;cursor:pointer;font-weight:600;font-size:0.85rem;display:none;">Next →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div style="margin-top:4rem;" id="leaderboardSection">
+            <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:1.5rem;">🏆 Top Learners</h2>
+            <div id="leaderboardList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- STORIES PAGE -->
+<div class="page" id="page-stories">
+    <div class="section">
+        <div style="margin-bottom:2rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:gap">
+            <div>
+                <h1 style="font-size:2rem;font-weight:700;margin-bottom:0.5rem;">📖 Market Stories</h1>
+                <p style="color:var(--text-secondary);">Real events explained simply. Learn how markets react to news!</p>
+            </div>
+            <div class="tab-bar" style="margin:0;">
+                <button class="tab-btn active" onclick="filterStories('all', this)">All</button>
+                <button class="tab-btn" onclick="filterStories('india', this)">🇮🇳 India</button>
+                <button class="tab-btn" onclick="filterStories('global', this)">🌍 Global</button>
+            </div>
+        </div>
+        <div class="cards-grid" id="storiesGrid"></div>
+    </div>
+</div>
+
+<!-- COMMUNITY PAGE -->
+<div class="page" id="page-community">
+    <div class="section" style="max-width:800px;">
+        <div style="margin-bottom:2rem;">
+            <h1 style="font-size:2rem;font-weight:700;margin-bottom:0.5rem;">👥 Community</h1>
+            <p style="color:var(--text-secondary);">Share insights, ask questions, and connect with fellow learners!</p>
+        </div>
+
+        <!-- New Post -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:2rem;">
+            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+                <div class="avatar" style="width:36px;height:36px;font-size:0.75rem;" id="communityAvatar">?</div>
+                <span style="font-size:0.9rem;color:var(--text-secondary);" id="communityUserName">Sign in to post</span>
+            </div>
+            <textarea id="newPostText" class="input-field" rows="3" placeholder="Share your market insight, ask a question, or reach out to Admin..."></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
+                <span style="font-size:0.8rem;color:var(--text-secondary);">📌 Tip: Use @Admin to reach the admin directly!</span>
+                <button onclick="submitPost()" class="contact-btn">Post</button>
+            </div>
+            <div class="success-msg" id="postSuccess">✅ Posted successfully!</div>
+        </div>
+
+        <!-- Posts -->
+        <div id="communityPosts"></div>
+
+        <!-- Contact Admin -->
+        <div style="margin-top:3rem;background:linear-gradient(135deg, rgba(99,102,241,0.1), rgba(16,185,129,0.05));border:1px solid rgba(99,102,241,0.2);border-radius:20px;padding:2rem;">
+            <h3 style="font-weight:700;margin-bottom:0.5rem;">📬 Contact Admin Directly</h3>
+            <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.5rem;">Have a specific concern or partnership inquiry? Reach out!</p>
+            <input class="input-field" placeholder="Subject" id="contactSubject" style="margin-bottom:0.75rem;">
+            <textarea class="input-field" rows="3" placeholder="Your message..." id="contactMessage" style="margin-bottom:1rem;"></textarea>
+            <button class="contact-btn" onclick="contactAdmin()">Send Message</button>
+            <div class="success-msg" id="contactSuccess" style="margin-top:0.75rem;">✅ Message sent! We'll reply within 24 hours.</div>
+        </div>
+    </div>
+</div>
+
+<!-- BLOGS PAGE -->
+<div class="page" id="page-blogs">
+    <div class="section">
+        <div style="margin-bottom:2rem;">
+            <h1 style="font-size:2rem;font-weight:700;margin-bottom:0.5rem;">📝 Daily Blogs</h1>
+            <p style="color:var(--text-secondary);">Fresh market insights and learning content, posted daily.</p>
+        </div>
+        <div id="blogsGrid" class="cards-grid"></div>
+    </div>
+</div>
+
+<!-- ABOUT PAGE -->
+<div class="page" id="page-about">
+    <div style="max-width:1000px;margin:0 auto;padding:4rem 2rem;">
+        <div class="about-hero">
+            <div style="font-size:4rem;margin-bottom:1rem;">📈</div>
+            <h1 class="about-title">About <span class="gradient-text">FinLearn</span></h1>
+            <p class="about-desc">We believe every person in India deserves to understand how money and markets work — regardless of their age or background. FinLearn makes it possible through play.</p>
+        </div>
+
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:2.5rem;margin-top:2rem;">
+            <h2 style="font-size:1.4rem;font-weight:700;margin-bottom:1.5rem;">🎯 Our Mission</h2>
+            <p style="color:var(--text-secondary);line-height:1.8;">India has over 100 million investors, yet financial literacy remains extremely low. We saw a gap — existing platforms are either too complex or not engaging enough for young learners. FinLearn bridges this gap through gamification, storytelling, and community learning. Our platform is designed for curious minds aged 10 and above, with content that grows with the user.</p>
+        </div>
+
+        <div class="feature-grid" style="margin-top:2rem;">
+            <div class="feature-item">
+                <div class="feature-icon">🇮🇳</div>
+                <div class="feature-name">India-First</div>
+                <div class="feature-desc">Built around NSE/BSE, Indian companies, and the Indian financial ecosystem.</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">👶</div>
+                <div class="feature-name">Age 10+</div>
+                <div class="feature-desc">Content designed to be accessible, safe, and engaging for all ages above 10.</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">🎮</div>
+                <div class="feature-name">Learn by Playing</div>
+                <div class="feature-desc">Games, simulations, and scenarios make complex concepts fun and memorable.</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">🤖</div>
+                <div class="feature-name">AI-Powered</div>
+                <div class="feature-desc">Personal AI coach that answers questions and provides market insights 24/7.</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">🔒</div>
+                <div class="feature-name">Safe & Secure</div>
+                <div class="feature-desc">Google authentication, secure payments via Razorpay, and age-appropriate content.</div>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">📊</div>
+                <div class="feature-name">Real Data</div>
+                <div class="feature-desc">15-minute delayed NSE data simulation for authentic learning experience.</div>
+            </div>
+        </div>
+
+        <div style="margin-top:3rem;text-align:center;padding:2.5rem;background:linear-gradient(135deg,rgba(99,102,241,0.1),rgba(16,185,129,0.05));border-radius:20px;border:1px solid rgba(99,102,241,0.2);">
+            <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:0.5rem;">⚠️ Disclaimer</h2>
+            <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.7;max-width:600px;margin:0 auto;">FinLearn is an <strong>educational platform only</strong>. All market simulations use mock or delayed data for learning purposes. We do NOT provide real financial advice. For actual investments, please consult a SEBI-registered financial advisor. All game scenarios and portfolios are purely virtual.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal-overlay" id="loginModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeLoginModal()">✕</button>
+        <div style="font-size:2.5rem;margin-bottom:1rem;text-align:center;">📈</div>
+        <h2 class="modal-title" style="text-align:center;">Welcome to FinLearn</h2>
+        <p class="modal-desc" style="text-align:center;">Sign in to track progress, earn XP, and unlock your learning journey!</p>
+        <button class="google-btn" onclick="mockGoogleLogin()">
+            <svg width="20" height="20" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+            Continue with Google
+        </button>
+        <p class="age-note">👶 Must be 10 years or older to join. By signing in, you agree to our Terms of Service.</p>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-overlay" id="paymentModal">
+    <div class="modal" style="max-width:520px;">
+        <button class="modal-close" onclick="closePaymentModal()">✕</button>
+        <div style="text-align:center;margin-bottom:1.5rem;">
+            <div style="font-size:2.5rem;margin-bottom:0.75rem;">🚀</div>
+            <h2 class="modal-title">Unlock Advanced Access</h2>
+            <p class="modal-desc">Get full access to live NSE simulations, options trading, AI analytics, and more!</p>
+        </div>
+        <div class="plan-cards">
+            <div class="plan-card" id="planMonthly" onclick="selectPlan('monthly')">
+                <div class="plan-name">Monthly</div>
+                <div class="plan-price">₹199</div>
+                <div style="font-size:0.75rem;color:var(--text-secondary);">per month</div>
+            </div>
+            <div class="plan-card popular selected" id="planYearly" onclick="selectPlan('yearly')">
+                <span class="popular-tag">BEST VALUE</span>
+                <div class="plan-name">Yearly</div>
+                <div class="plan-price">₹1,499</div>
+                <div style="font-size:0.75rem;color:#f59e0b;">Save ₹889!</div>
+            </div>
+        </div>
+        <div style="margin-bottom:1.5rem;">
+            <div style="font-size:0.85rem;font-weight:600;margin-bottom:0.75rem;color:var(--text-secondary);">What you get:</div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <div style="font-size:0.875rem;">✅ Advanced Level Games with Live NSE Data</div>
+                <div style="font-size:0.875rem;">✅ Options & Futures Simulations</div>
+                <div style="font-size:0.875rem;">✅ AI-powered Portfolio Analytics</div>
+                <div style="font-size:0.875rem;">✅ Exclusive Market Webinars</div>
+                <div style="font-size:0.875rem;">✅ Priority Community Access</div>
+            </div>
+        </div>
+        <button class="pay-btn" onclick="initiatePayment()">💳 Pay Securely with Razorpay</button>
+        <div style="text-align:center;font-size:0.75rem;color:var(--text-secondary);margin-top:0.75rem;">🔒 Secured by Razorpay · Cancel anytime</div>
+    </div>
+</div>
+
+<!-- AI Chat Widget -->
+<div class="ai-chat">
+    <div class="ai-window" id="aiWindow">
+        <div class="ai-header">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:1rem;">🤖</div>
+            <div>
+                <div class="ai-title">FinLearn AI</div>
+                <div class="ai-subtitle">Ask me anything about markets!</div>
+            </div>
+        </div>
+        <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg bot">Hey! 👋 I'm your FinLearn AI coach. Ask me anything about stocks, investing, or market concepts!</div>
+        </div>
+        <div class="ai-input-area">
+            <input class="ai-input" id="aiInput" placeholder="Ask a question..." onkeydown="if(event.key==='Enter')sendAIMessage()">
+            <button class="ai-send" onclick="sendAIMessage()">➤</button>
+        </div>
+    </div>
+    <button class="ai-btn" onclick="toggleAI()" title="Ask AI">🤖</button>
+</div>
+
+<script>
+// ===== STATE =====
+let currentPage = 'home';
+let currentUser = null;
+let currentGame = null;
+let currentQuestionIndex = 0;
+let gameScore = 0;
+let selectedPlan = 'yearly';
+let answeredCurrent = false;
+
+const API_BASE = '/api';
+
+// ===== NAVIGATION =====
+function navigate(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    
+    const target = document.getElementById(`page-${page}`);
+    if (target) {
+        target.classList.add('active');
+        currentPage = page;
+        window.scrollTo(0, 0);
+    }
+    
+    const navLink = document.querySelector(`.nav-link[onclick*="'${page}'"]`);
+    if (navLink) navLink.classList.add('active');
+    
+    // Load page content
+    if (page === 'stories') loadStories();
+    if (page === 'community') loadCommunity();
+    if (page === 'blogs') loadBlogs();
+    if (page === 'games') loadLeaderboard();
+}
+
+// ===== THEME =====
+let isDark = true;
+function toggleTheme() {
+    isDark = !isDark;
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+}
+
+// ===== AUTH =====
+function openLoginModal() { document.getElementById('loginModal').classList.add('open'); }
+function closeLoginModal() { document.getElementById('loginModal').classList.remove('open'); }
+
+function mockGoogleLogin() {
+    currentUser = {
+        id: 'user_001',
+        name: 'Arjun Sharma',
+        email: 'arjun@example.com',
+        avatar: 'AS',
+        is_premium: false,
+        xp_points: 350,
+        badges: ['🌱 New Learner']
+    };
+    updateUserUI();
+    closeLoginModal();
+    showNotif('Welcome back, ' + currentUser.name + '! 🎉');
+}
+
+function updateUserUI() {
+    if (!currentUser) return;
+    document.getElementById('loginBtn').style.display = 'none';
+    document.getElementById('userBadge').style.display = 'flex';
+    document.getElementById('userXP').textContent = '⚡ ' + currentUser.xp_points + ' XP';
+    document.getElementById('userAvatar').textContent = currentUser.avatar;
+    document.getElementById('communityAvatar').textContent = currentUser.avatar;
+    document.getElementById('communityUserName').textContent = currentUser.name;
+}
+
+// ===== GAMES =====
+const SCENARIOS = {
+    beginner: [
+        {
+            concept: "Basic Stock Purchase",
+            question: "You have ₹10,000 to invest. TCS stock is at ₹3,820. How many shares can you buy?",
+            options: ["1 share", "2 shares", "3 shares", "4 shares"],
+            answer: "2 shares",
+            hint: "Divide your total money (₹10,000) by the price per share (₹3,820). You get 2 shares with some change left over!",
+            xp: 50
+        },
+        {
+            concept: "Market Direction",
+            question: "The Sensex went from 70,000 to 72,000 this week. This is a...",
+            options: ["Bull Market 🐂 (prices rising)", "Bear Market 🐻 (prices falling)", "Sideways Market", "Correction"],
+            answer: "Bull Market 🐂 (prices rising)",
+            hint: "When prices go UP, we call it a Bull market. Bulls charge UPWARD with their horns!",
+            xp: 30
+        },
+        {
+            concept: "Diversification",
+            question: "You have ₹5,000. What's a smarter investment strategy?",
+            options: ["Put ALL ₹5,000 in Reliance only", "Split ₹5,000 across Reliance, TCS & HDFC", "Keep it as cash", "Invest only ₹100"],
+            answer: "Split ₹5,000 across Reliance, TCS & HDFC",
+            hint: "Never put all eggs in one basket! Spreading money across companies reduces risk. This is called Diversification!",
+            xp: 40
+        }
+    ],
+    moderate: [
+        {
+            concept: "Valuation: P/E Ratio",
+            question: "Stock A has P/E of 10. Stock B has P/E of 45 (same sector). Which might be undervalued?",
+            options: ["Stock A (P/E 10)", "Stock B (P/E 45)", "Both are equal", "Can't determine"],
+            answer: "Stock A (P/E 10)",
+            hint: "Lower P/E means you're paying LESS for each rupee of earnings. Within the same sector, lower P/E can indicate undervaluation!",
+            xp: 80
+        },
+        {
+            concept: "Dividend Yield",
+            question: "A stock priced at ₹500 pays ₹20 annual dividend. What is the dividend yield?",
+            options: ["2%", "4%", "20%", "25%"],
+            answer: "4%",
+            hint: "Dividend Yield = (Annual Dividend / Stock Price) × 100. So (₹20 / ₹500) × 100 = 4%!",
+            xp: 100
+        }
+    ]
+};
+
+function startGame(level) {
+    if (!currentUser) {
+        openLoginModal();
+        return;
+    }
+    currentGame = level;
+    currentQuestionIndex = 0;
+    gameScore = 0;
+    answeredCurrent = false;
+    
+    document.getElementById('levelCards').style.display = 'none';
+    document.getElementById('leaderboardSection').style.display = 'none';
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('currentLevelBadge').textContent = level + ' level';
+    document.getElementById('gameScore').textContent = 'Score: 0';
+    
+    loadQuestion();
+}
+
+function loadQuestion() {
+    const scenarios = SCENARIOS[currentGame] || SCENARIOS.beginner;
+    const q = scenarios[currentQuestionIndex];
+    if (!q) {
+        showGameComplete();
+        return;
+    }
+    
+    answeredCurrent = false;
+    document.getElementById('hintSection').classList.remove('visible');
+    document.getElementById('nextBtn').style.display = 'none';
+    
+    const total = scenarios.length;
+    document.getElementById('questionNum').textContent = `Q ${currentQuestionIndex + 1}/${total}`;
+    document.getElementById('progressBar').style.width = `${((currentQuestionIndex + 1) / total) * 100}%`;
+    document.getElementById('xpReward').textContent = q.xp + ' XP';
+    document.getElementById('questionConcept').textContent = q.concept;
+    document.getElementById('questionText').textContent = q.question;
+    document.getElementById('hintText').textContent = q.hint;
+    
+    const grid = document.getElementById('optionsGrid');
+    grid.innerHTML = q.options.map(opt => 
+        `<button class="option-btn" onclick="answerQuestion('${opt.replace(/'/g, "\\'")}')">${opt}</button>`
+    ).join('');
+}
+
+function answerQuestion(answer) {
+    if (answeredCurrent) return;
+    answeredCurrent = true;
+    
+    const scenarios = SCENARIOS[currentGame] || SCENARIOS.beginner;
+    const q = scenarios[currentQuestionIndex];
+    const isCorrect = answer === q.answer;
+    
+    document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.onclick = null;
+        if (btn.textContent === q.answer) btn.classList.add('correct');
+        else if (btn.textContent === answer && !isCorrect) btn.classList.add('wrong');
+    });
+    
+    if (isCorrect) {
+        gameScore += q.xp;
+        if (currentUser) currentUser.xp_points += q.xp;
+        const scoreEl = document.getElementById('gameScore');
+        scoreEl.textContent = 'Score: ' + gameScore;
+        scoreEl.classList.add('score-pop');
+        setTimeout(() => scoreEl.classList.remove('score-pop'), 400);
+        updateUserUI();
+        showNotif(`✅ Correct! +${q.xp} XP 🎉`);
+    } else {
+        showNotif('❌ Not quite! Check the hint below.', 'error');
+        document.getElementById('hintSection').classList.add('visible');
+    }
+    
+    document.getElementById('nextBtn').style.display = 'block';
+}
+
+function showHint() {
+    document.getElementById('hintSection').classList.add('visible');
+}
+
+function nextQuestion() {
+    const scenarios = SCENARIOS[currentGame] || SCENARIOS.beginner;
+    currentQuestionIndex++;
+    if (currentQuestionIndex >= scenarios.length) {
+        showGameComplete();
+    } else {
+        loadQuestion();
+    }
+}
+
+function showGameComplete() {
+    document.getElementById('gameArea').innerHTML = `
+        <div style="text-align:center;padding:4rem 2rem;">
+            <div style="font-size:5rem;margin-bottom:1rem;">🏆</div>
+            <h2 style="font-size:2rem;font-weight:700;margin-bottom:0.5rem;">Level Complete!</h2>
+            <p style="color:var(--text-secondary);margin-bottom:2rem;">You scored <strong style="color:var(--accent)">${gameScore} XP</strong> in the ${currentGame} level!</p>
+            <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+                <button class="btn-primary" onclick="startGame('${currentGame}')">🔄 Play Again</button>
+                <button class="btn-secondary" onclick="exitGame()">← Back to Levels</button>
+            </div>
+        </div>
+    `;
+    launchConfetti();
+}
+
+function exitGame() {
+    document.getElementById('levelCards').style.display = 'grid';
+    document.getElementById('leaderboardSection').style.display = 'block';
+    document.getElementById('gameArea').style.display = 'none';
+    // Reload gameArea for next time
+    const ga = document.getElementById('gameArea');
+    // recreate original content
+}
+
+// ===== LEADERBOARD =====
+async function loadLeaderboard() {
+    const leaderboard = [
+        { rank: 1, name: "Arjun K.", xp: 4200, badge: "🏆 Market Master" },
+        { rank: 2, name: "Priya S.", xp: 3850, badge: "📈 Bull Rider" },
+        { rank: 3, name: "Rohit M.", xp: 3600, badge: "💡 Smart Investor" },
+        { rank: 4, name: "Ananya T.", xp: 3200, badge: "🎯 Sharp Analyst" },
+        { rank: 5, name: "Dev R.", xp: 2900, badge: "🌱 Growing Trader" },
+    ];
+    
+    const container = document.getElementById('leaderboardList');
+    if (!container) return;
+    container.innerHTML = leaderboard.map(l => `
+        <div class="leaderboard-row">
+            <div class="rank-num rank-${l.rank}">${l.rank <= 3 ? ['🥇','🥈','🥉'][l.rank-1] : l.rank}</div>
+            <div class="avatar" style="width:36px;height:36px;font-size:0.75rem;">${l.name.split(' ').map(n=>n[0]).join('')}</div>
+            <div class="lb-name">${l.name}</div>
+            <div class="lb-badge">${l.badge}</div>
+            <div class="lb-xp">⚡ ${l.xp.toLocaleString()} XP</div>
+        </div>
+    `).join('');
+}
+
+// ===== STORIES =====
+const STORIES_DATA = [
+    {
+        id: "s1", category: "india",
+        title: "Why Did Reliance Stock Surge 8% This Week?",
+        summary: "Reliance Industries saw massive gains after announcing ₹75,000 crore investment in green energy. Learn what drove this rally!",
+        tags: ["Large Cap", "Energy", "Beginner Friendly"],
+        date: "1 day ago", readTime: 4
+    },
+    {
+        id: "s2", category: "global",
+        title: "US Fed Keeps Rates High — How Does That Affect India?",
+        summary: "The US Federal Reserve's decisions ripple across global markets. See how rising US rates pull money out of Indian stocks.",
+        tags: ["Interest Rates", "Global Markets", "Forex"],
+        date: "2 days ago", readTime: 5
+    },
+    {
+        id: "s3", category: "india",
+        title: "Infosys Q3 Results: What IT Sector Reports Teach Us",
+        summary: "Quarterly earnings season is crucial for investors. Learn how to read financial results like a pro with Infosys as an example.",
+        tags: ["IT Sector", "Earnings", "Intermediate"],
+        date: "3 days ago", readTime: 6
+    },
+    {
+        id: "s4", category: "global",
+        title: "NVIDIA's AI Boom: Lessons for Indian Investors",
+        summary: "NVIDIA became the world's most valuable company riding the AI wave. What can Indian investors learn from this mega-trend?",
+        tags: ["AI", "Technology", "Global"],
+        date: "4 days ago", readTime: 5
+    }
+];
+
+function loadStories(filter = 'all') {
+    const grid = document.getElementById('storiesGrid');
+    if (!grid) return;
+    
+    const filtered = filter === 'all' ? STORIES_DATA : STORIES_DATA.filter(s => s.category === filter);
+    grid.innerHTML = filtered.map(s => `
+        <div class="story-card">
+            <div class="story-header">
+                <div class="story-tags">
+                    <span class="story-tag ${s.category}">${s.category === 'india' ? '🇮🇳 India' : '🌍 Global'}</span>
+                    ${s.tags.map(t => `<span class="story-tag">${t}</span>`).join('')}
+                </div>
+                <h3 class="story-title">${s.title}</h3>
+            </div>
+            <p class="story-summary">${s.summary}</p>
+            <div class="story-footer">
+                <span>${s.date}</span>
+                <span>📖 ${s.readTime} min read</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function filterStories(filter, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadStories(filter);
+}
+
+// ===== COMMUNITY =====
+const COMMUNITY_DATA = [
+    {
+        user: "Arjun K.", avatar: "AK", isAdmin: false,
+        content: "Just completed the Beginner level! The concept of P/E ratio finally clicked for me after the game scenario. Highly recommend starting there! 🎉",
+        likes: 24, time: "2 hours ago",
+        replies: [
+            { user: "Priya S.", avatar: "PS", text: "Same here! The game makes it so fun to learn 😊", isAdmin: false },
+            { user: "Admin", avatar: "AD", text: "Amazing! Keep going — Moderate level is even more exciting! 🚀", isAdmin: true }
+        ]
+    },
+    {
+        user: "Priya S.", avatar: "PS", isAdmin: false,
+        content: "Question for Admin: Is there a way to track which stocks in my mock portfolio are performing best? The leaderboard shows XP but I want portfolio performance too!",
+        likes: 8, time: "5 hours ago",
+        replies: [
+            { user: "Admin", avatar: "AD", text: "Great feedback! We're working on a portfolio analytics dashboard in v2. Stay tuned! 🚀", isAdmin: true }
+        ]
+    },
+    {
+        user: "Dev R.", avatar: "DR", isAdmin: false,
+        content: "The story about US Fed rates affecting India blew my mind! Never knew our markets were so connected to global events. This platform is gold 📈",
+        likes: 31, time: "1 day ago",
+        replies: []
+    }
+];
+
+function loadCommunity() {
+    const container = document.getElementById('communityPosts');
+    if (!container) return;
+    
+    container.innerHTML = COMMUNITY_DATA.map((post, i) => `
+        <div class="community-post">
+            <div class="post-header">
+                <div class="avatar">${post.avatar}</div>
+                <div>
+                    <div class="post-username">${post.user}</div>
+                    <div class="post-time">${post.time}</div>
+                </div>
+            </div>
+            <p class="post-content">${post.content}</p>
+            <div class="post-actions">
+                <button class="post-action-btn" onclick="likePost(${i}, this)">❤️ ${post.likes}</button>
+                <button class="post-action-btn">💬 ${post.replies.length} Replies</button>
+                <button class="post-action-btn">📤 Share</button>
+            </div>
+            ${post.replies.length > 0 ? `
+                <div class="post-replies">
+                    ${post.replies.map(r => `
+                        <div class="reply ${r.isAdmin ? 'admin-reply' : ''}">
+                            <div class="reply-avatar">${r.avatar}</div>
+                            <div>
+                                <div style="font-size:0.8rem;font-weight:600;margin-bottom:0.25rem;">
+                                    ${r.user}
+                                    ${r.isAdmin ? '<span class="admin-badge">ADMIN</span>' : ''}
+                                </div>
+                                <div class="reply-text">${r.text}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
+        </div>
+    `).join('');
+}
+
+function likePost(index, btn) {
+    COMMUNITY_DATA[index].likes++;
+    btn.textContent = '❤️ ' + COMMUNITY_DATA[index].likes;
+    btn.style.color = 'var(--red)';
+}
+
+function submitPost() {
+    if (!currentUser) { openLoginModal(); return; }
+    const text = document.getElementById('newPostText').value.trim();
+    if (!text) return;
+    
+    COMMUNITY_DATA.unshift({
+        user: currentUser.name, avatar: currentUser.avatar, isAdmin: false,
+        content: text, likes: 0, time: 'Just now', replies: []
+    });
+    document.getElementById('newPostText').value = '';
+    document.getElementById('postSuccess').style.display = 'block';
+    setTimeout(() => document.getElementById('postSuccess').style.display = 'none', 3000);
+    loadCommunity();
+}
+
+function contactAdmin() {
+    const subject = document.getElementById('contactSubject').value;
+    const message = document.getElementById('contactMessage').value;
+    if (!subject || !message) return;
+    document.getElementById('contactSuccess').style.display = 'block';
+    document.getElementById('contactSubject').value = '';
+    document.getElementById('contactMessage').value = '';
+}
+
+// ===== BLOGS =====
+const BLOGS_DATA = [
+    {
+        id: "b1", featured: true,
+        title: "📊 Market Wrap: What Moved the Markets This Week",
+        tags: ["Weekly Wrap", "Market Update", "Beginner Friendly"],
+        author: "Admin", date: "Today", readTime: 5,
+        preview: "NIFTY 50 closed at 21,964 — down 1.2% for the week. IT sector saw selloffs while PSU banks surged. Here's your complete breakdown..."
+    },
+    {
+        id: "b2", featured: false,
+        title: "💰 Understanding SIPs: The Smartest Way for Young Indians to Invest",
+        tags: ["SIP", "Mutual Funds", "Personal Finance"],
+        author: "Admin", date: "2 days ago", readTime: 6,
+        preview: "If you invest just ₹1,000 per month starting at age 18, by age 40 you could have over ₹1 Crore! The magic of compounding explained simply..."
+    },
+    {
+        id: "b3", featured: true,
+        title: "🏛️ Budget 2025 Decoded: What It Means For Young Investors",
+        tags: ["Budget 2025", "Policy", "Intermediate"],
+        author: "Admin", date: "5 days ago", readTime: 7,
+        preview: "Infrastructure spending up 11%, tax rebate raised to ₹7 lakh. Here's how the Union Budget 2025 affects the stock market and your future investments..."
+    }
+];
+
+function loadBlogs() {
+    const grid = document.getElementById('blogsGrid');
+    if (!grid) return;
+    grid.innerHTML = BLOGS_DATA.map(b => `
+        <div class="blog-card ${b.featured ? 'blog-featured' : ''}">
+            ${b.featured ? '<div class="featured-label">⭐ FEATURED</div>' : ''}
+            <h3 class="blog-title">${b.title}</h3>
+            <div class="blog-tags">
+                ${b.tags.map(t => `<span class="blog-tag">${t}</span>`).join('')}
+            </div>
+            <p style="color:var(--text-secondary);font-size:0.875rem;line-height:1.6;margin-bottom:1rem;">${b.preview}</p>
+            <div class="blog-meta">
+                <span>✍️ ${b.author}</span>
+                <span>📅 ${b.date}</span>
+                <span>📖 ${b.readTime} min read</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ===== PAYMENT =====
+function openPaymentModal() {
+    if (!currentUser) { openLoginModal(); return; }
+    document.getElementById('paymentModal').classList.add('open');
+}
+function closePaymentModal() { document.getElementById('paymentModal').classList.remove('open'); }
+
+function selectPlan(plan) {
+    selectedPlan = plan;
+    document.getElementById('planMonthly').classList.toggle('selected', plan === 'monthly');
+    document.getElementById('planYearly').classList.toggle('selected', plan === 'yearly');
+}
+
+function initiatePayment() {
+    // In production: call /api/payment/create-order then load Razorpay checkout
+    showNotif('💳 Razorpay integration ready! Add RAZORPAY keys to activate.');
+    closePaymentModal();
+}
+
+// ===== AI CHAT =====
+let aiOpen = false;
+function toggleAI() {
+    aiOpen = !aiOpen;
+    document.getElementById('aiWindow').classList.toggle('open', aiOpen);
+}
+
+const AI_RESPONSES = [
+    (q) => `Great question about "${q.slice(0,30)}..."! The stock market works like an auction — when more people want to buy a stock than sell it, the price goes up! 📈`,
+    (q) => `Think of it this way: ${q.includes('P/E') ? 'The P/E ratio tells you how much investors are paying for each rupee of profit. Lower P/E in the same sector = potentially cheaper stock!' : 'Investing is about letting your money work for you over time. The key is patience and diversification!'}`,
+    (q) => `${q.includes('NSE') || q.includes('BSE') ? 'NSE (National Stock Exchange) is India\'s largest exchange by volume, while BSE (Bombay Stock Exchange) is the oldest. Both trade the same stocks but NSE has more derivatives!' : 'The best time to start learning about investing is RIGHT NOW — even at your age! Small habits lead to big wealth.'}`,
+];
+
+async function sendAIMessage() {
+    const input = document.getElementById('aiInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    
+    const messagesEl = document.getElementById('aiMessages');
+    messagesEl.innerHTML += `<div class="ai-msg user">${msg}</div>`;
+    input.value = '';
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    
+    // Show typing indicator
+    messagesEl.innerHTML += `<div class="ai-msg bot" id="typing">🤔 Thinking...</div>`;
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    
+    await new Promise(r => setTimeout(r, 1000));
+    
+    const typingEl = document.getElementById('typing');
+    const response = AI_RESPONSES[Math.floor(Math.random() * AI_RESPONSES.length)](msg);
+    if (typingEl) typingEl.textContent = response;
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+// ===== NOTIFICATIONS =====
+function showNotif(msg, type = 'success') {
+    const notif = document.createElement('div');
+    notif.style.cssText = `
+        position: fixed; top: 80px; right: 1.5rem; z-index: 300;
+        padding: 0.75rem 1.25rem; border-radius: 12px;
+        background: ${type === 'error' ? 'rgba(239,68,68,0.9)' : 'rgba(16,185,129,0.9)'};
+        color: white; font-weight: 600; font-size: 0.9rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        transform: translateX(120%); transition: transform 0.3s;
+        max-width: 280px;
+    `;
+    notif.textContent = msg;
+    document.body.appendChild(notif);
+    setTimeout(() => notif.style.transform = 'translateX(0)', 10);
+    setTimeout(() => { notif.style.transform = 'translateX(120%)'; setTimeout(() => notif.remove(), 300); }, 3000);
+}
+
+// ===== CONFETTI =====
+function launchConfetti() {
+    const colors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+    for (let i = 0; i < 60; i++) {
+        const c = document.createElement('div');
+        c.style.cssText = `
+            position: fixed; width: 8px; height: 8px; border-radius: 2px;
+            background: ${colors[Math.floor(Math.random() * colors.length)]};
+            left: ${Math.random() * 100}vw; top: -10px; z-index: 9999;
+            animation: fall ${2 + Math.random() * 2}s linear forwards;
+        `;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 4000);
+    }
+}
+const fallStyle = document.createElement('style');
+fallStyle.textContent = `@keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }`;
+document.head.appendChild(fallStyle);
+
+// ===== INIT =====
+loadLeaderboard();
+loadStories();
+</script>
+</body>
+</html>
